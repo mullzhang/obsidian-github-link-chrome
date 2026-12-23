@@ -31,6 +31,7 @@ test("links rendered Markdown and follows GitHub navigation", async t => {
   const repo = "https://github.com/example/notes";
   const base = repo + "/blob/topic/test/";
   const oid = "a".repeat(40);
+  const pdf = "01_Inbox/slides/example.pdf";
   let requests = 0;
   const data = { payload: { codeViewLayoutRoute: { refInfo: { name: "topic/test", currentOid: oid } } } };
   await context.route("**/*", route => {
@@ -38,14 +39,15 @@ test("links rendered Markdown and follows GitHub navigation", async t => {
       requests++;
       return route.fulfill({ json: { paths: [
         "notes/start.md", "notes/index.md", "other/index.md", "other/Café Notes.md",
-        "a/dup.md", "b/dup.md", "photo.png"
+        "a/dup.md", "b/dup.md", "photo.png", pdf, "other/example.pdf", "notes/example.pdf.md"
       ] } });
     }
     return route.fulfill({ contentType: "text/html; charset=utf-8", body: `
       <script type="application/json" data-target="react-app.embeddedData">${JSON.stringify(data)}</script>
       <article class="markdown-body">
         <p>[[Café Notes#Part 1|Read]] [[index]] [[other/index.md]] [[#Here]] [[../a/dup]]</p>
-        <p>[[missing]] [[dup]] [[photo.png]] [[#^block]]</p>
+        <ul><li>[[${pdf}|原資料PDF（全23ページ）]]</li><li>[[../other/example.pdf]]</li></ul>
+        <p>[[missing.pdf]] [[example.pdf]] [[missing]] [[dup]] [[photo.png]] [[#^block]]</p>
         <code>[[index]]</code><pre>[[index]]</pre><a href="/">[[index]]</a>
       </article>` });
   });
@@ -55,8 +57,11 @@ test("links rendered Markdown and follows GitHub navigation", async t => {
   assert.deepEqual(await links.evaluateAll(as => as.map(a => decodeURIComponent(a.href))), [
     "other/Café Notes.md#part-1", "notes/index.md", "other/index.md", "notes/start.md#here", "a/dup.md"
   ].map(path => base + path));
-  assert.equal(await page.locator("p").last().textContent(), "[[missing]] [[dup]] [[photo.png]] [[#^block]]");
-  assert.equal(await page.locator("article a").count(), 6);
+  const attachments = page.locator("article li a");
+  assert.deepEqual(await attachments.allTextContents(), ["原資料PDF（全23ページ）", "../other/example.pdf"]);
+  assert.deepEqual(await attachments.evaluateAll(as => as.map(a => a.href)), [base + pdf, base + "other/example.pdf"]);
+  assert.equal(await page.locator("p").last().textContent(), "[[missing.pdf]] [[example.pdf]] [[missing]] [[dup]] [[photo.png]] [[#^block]]");
+  assert.equal(await page.locator("article a").count(), 8);
   await page.evaluate(() => {
     history.pushState({}, "", "../other/index.md");
     document.querySelector("article").innerHTML = "<p>[[index|next]]</p>";

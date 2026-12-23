@@ -20,6 +20,7 @@ To change repositories, update the variable, rebuild, reload the extension in Ch
 | `[[Plan]]` | Prefer a note in the current folder, then look across the repository. |
 | `[[Projects/Plan.md]]` | Use a folder path to distinguish notes with the same name. |
 | `[[../Plan\|Next month]]` | Follow a relative path and display “Next month”. |
+| `[[Slides/talk.pdf\|Slides]]` | Open the PDF on GitHub and display “Slides”. |
 | `[[Plan#Schedule]]` or `[[#Schedule]]` | Jump to a heading in another note or the current note. |
 
 Unresolved and ambiguous links remain plain text. The extension skips code and existing links. Block references and links split across HTML elements are unsupported.
